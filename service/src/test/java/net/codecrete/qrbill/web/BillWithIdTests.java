@@ -95,6 +95,21 @@ class BillWithIdTests {
     }
 
     @Test
+    void retrieveBillOverridePaymentPartOnly() {
+        var xml = given()
+                .queryParam("outputSize", "payment-part-only")
+            .when()
+                .get("/bill/image/{billId}", VALID_BILL_ID)
+            .then()
+                .spec(SVG)
+                .extract().asString();
+
+        assertThat(xml)
+                .is(svg())
+                .contains("width=\"148mm\"");
+    }
+
+    @Test
     void retrieveBillOverrideGraphicsFormat() {
         byte[] result = given()
             .queryParam("graphicsFormat", "pdf")

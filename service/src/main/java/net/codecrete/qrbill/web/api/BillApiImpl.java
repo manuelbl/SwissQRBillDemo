@@ -163,6 +163,7 @@ public class BillApiImpl implements BillApi {
             case "qr-bill-only" -> OutputSize.QR_BILL_ONLY;
             case "qr-bill-with-horizontal-line" -> OutputSize.QR_BILL_EXTRA_SPACE;
             case "qr-code-only" -> OutputSize.QR_CODE_ONLY;
+            case "payment-part-only" -> OutputSize.PAYMENT_PART_ONLY;
             default -> null;
         };
     }
