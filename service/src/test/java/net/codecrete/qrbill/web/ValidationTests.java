@@ -85,6 +85,29 @@ class ValidationTests {
     }
 
     @Test
+    void tooLongErrorWithParameter() {
+        QrBill bill = SampleData.createBill1();
+        bill.setBillInformation("//" + "x".repeat(150));
+
+        var response = given()
+            .when()
+                .header("Accept-Language", "en")
+                .contentType(ContentType.JSON)
+                .body(bill)
+                .post("/bill/validated")
+            .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .extract().as(ValidationResponse.class);
+
+        assertThat(response.getValid()).isFalse();
+        assertThat(response.getValidationMessages()).singleElement().satisfies(m -> {
+            assertThat(m.getMessageKey()).isEqualTo("field_value_too_long");
+            assertThat(m.getMessage()).isEqualTo("The value must not exceed a length of 140 characters");
+        });
+    }
+
+    @Test
     void missingCreditorError() {
         QrBill bill = SampleData.createBill1();
         bill.setCreditor(null);
