@@ -8,6 +8,7 @@ package net.codecrete.qrbill.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import net.codecrete.qrbill.web.model.BillFormat;
 import net.codecrete.qrbill.web.model.QrBill;
 import net.codecrete.qrbill.web.model.ValidationMessage;
 import net.codecrete.qrbill.web.model.ValidationResponse;
@@ -105,6 +106,26 @@ class ValidationTests {
             assertThat(m.getMessageKey()).isEqualTo("field_value_too_long");
             assertThat(m.getMessage()).isEqualTo("The value must not exceed a length of 140 characters");
         });
+    }
+
+    @Test
+    void outputSizeWithHorizontalLine() {
+        QrBill bill = SampleData.createBill1();
+        bill.getFormat().setOutputSize(BillFormat.OutputSizeEnum.QR_BILL_WITH_HORIZONTAL_LINE);
+
+        var response = given()
+            .when()
+                .contentType(ContentType.JSON)
+                .body(bill)
+                .post("/bill/validated")
+            .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .extract().as(ValidationResponse.class);
+
+        assertThat(response.getValid()).isTrue();
+        assertThat(response.getValidatedBill().getFormat().getOutputSize())
+                .isEqualTo(BillFormat.OutputSizeEnum.QR_BILL_WITH_HORIZONTAL_LINE);
     }
 
     @Test

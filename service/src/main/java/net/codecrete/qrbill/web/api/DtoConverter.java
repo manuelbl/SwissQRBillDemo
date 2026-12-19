@@ -110,7 +110,7 @@ class DtoConverter {
             return null;
 
         BillFormat dto = new BillFormat();
-        dto.setOutputSize(convertEnum(format.getOutputSize(), BillFormat.OutputSizeEnum.class));
+        dto.setOutputSize(toDtoOutputSize(format.getOutputSize()));
         dto.setLanguage(convertEnum(format.getLanguage(), BillFormat.LanguageEnum.class));
         dto.setSeparatorType(convertEnum(format.getSeparatorType(), BillFormat.SeparatorTypeEnum.class));
         dto.setFontFamily(format.getFontFamily());
@@ -123,7 +123,7 @@ class DtoConverter {
             return null;
 
         net.codecrete.qrbill.generator.BillFormat format = new net.codecrete.qrbill.generator.BillFormat();
-        format.setOutputSize(convertEnum(dto.getOutputSize(), OutputSize.class));
+        format.setOutputSize(fromDtoOutputSize(dto.getOutputSize()));
         format.setLanguage(convertEnum(dto.getLanguage(), Language.class));
         format.setSeparatorType(convertEnum(dto.getSeparatorType(), SeparatorType.class));
         format.setFontFamily(dto.getFontFamily());
@@ -202,6 +202,34 @@ class DtoConverter {
         if (value == null)
             return null;
         return Enum.valueOf(targetType, value.name());
+    }
+
+    // The API's QR_BILL_WITH_HORIZONTAL_LINE is called QR_BILL_EXTRA_SPACE in the library.
+    // The library's QR_CODE_WITH_QUIET_ZONE is not offered by the API.
+
+    private static BillFormat.OutputSizeEnum toDtoOutputSize(OutputSize outputSize) {
+        if (outputSize == null)
+            return null;
+        return switch (outputSize) {
+            case A4_PORTRAIT_SHEET -> BillFormat.OutputSizeEnum.A4_PORTRAIT_SHEET;
+            case QR_BILL_ONLY -> BillFormat.OutputSizeEnum.QR_BILL_ONLY;
+            case QR_BILL_EXTRA_SPACE -> BillFormat.OutputSizeEnum.QR_BILL_WITH_HORIZONTAL_LINE;
+            case QR_CODE_ONLY -> BillFormat.OutputSizeEnum.QR_CODE_ONLY;
+            case PAYMENT_PART_ONLY -> BillFormat.OutputSizeEnum.PAYMENT_PART_ONLY;
+            case QR_CODE_WITH_QUIET_ZONE -> throw new IllegalArgumentException("Output size not supported by API: " + outputSize);
+        };
+    }
+
+    private static OutputSize fromDtoOutputSize(BillFormat.OutputSizeEnum outputSize) {
+        if (outputSize == null)
+            return null;
+        return switch (outputSize) {
+            case A4_PORTRAIT_SHEET -> OutputSize.A4_PORTRAIT_SHEET;
+            case QR_BILL_ONLY -> OutputSize.QR_BILL_ONLY;
+            case QR_BILL_WITH_HORIZONTAL_LINE -> OutputSize.QR_BILL_EXTRA_SPACE;
+            case QR_CODE_ONLY -> OutputSize.QR_CODE_ONLY;
+            case PAYMENT_PART_ONLY -> OutputSize.PAYMENT_PART_ONLY;
+        };
     }
 
     private static CharacterSet toDtoCharacterSet(SPSCharacterSet characterSet) {
