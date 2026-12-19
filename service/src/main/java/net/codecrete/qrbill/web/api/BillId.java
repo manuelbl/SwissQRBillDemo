@@ -6,7 +6,8 @@
 //
 package net.codecrete.qrbill.web.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import net.codecrete.qrbill.generator.Bill;
 import net.codecrete.qrbill.generator.QRBill;
 import net.codecrete.qrbill.generator.SPSCharacterSet;
@@ -60,7 +61,7 @@ public class BillId {
              OutputStream intermediate = base64.wrap(buffer);
              DeflaterOutputStream head = new DeflaterOutputStream(intermediate)) {
 
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = new JsonMapper();
             mapper.writeValue(head, payload);
             head.flush();
             encodedData = buffer.toByteArray();
@@ -94,7 +95,7 @@ public class BillId {
              InputStream intermediate = base64.wrap(dataStream);
              InflaterInputStream head = new InflaterInputStream(intermediate)) {
 
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = new JsonMapper();
             payload = mapper.readValue(head, BillPayload.class);
 
         } catch (Exception _) {
