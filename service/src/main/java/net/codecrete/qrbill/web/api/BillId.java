@@ -6,6 +6,7 @@
 //
 package net.codecrete.qrbill.web.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.quarkus.runtime.annotations.RegisterForReflection;
 import tools.jackson.databind.json.JsonMapper;
 import net.codecrete.qrbill.generator.Bill;
@@ -44,10 +45,12 @@ public class BillId {
      * JSON mapper for the bill ID payload (immutable and thread-safe).
      * <p>
      *     It is independent of the Quarkus-managed mapper so that the ID format
-     *     is not affected by the application's Jackson configuration.
+     *     is not affected by the application's Jackson configuration. Null values are omitted.
      * </p>
      */
-    private static final JsonMapper MAPPER = new JsonMapper();
+    private static final JsonMapper MAPPER = JsonMapper.builder()
+            .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
+            .build();
 
     /**
      * Generates an ID that encodes the entire bill data.
