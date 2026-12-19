@@ -24,45 +24,40 @@
 #
 ###
 # First stage - install the dependencies in an intermediate container
-FROM registry.access.redhat.com/ubi9/ubi-minimal:9.7 AS build
-ARG fonts_version=2.1.3-5.el9
-RUN microdnf --assumeyes install freetype fontconfig expat \
+FROM registry.access.redhat.com/ubi10/ubi-minimal:10.3 AS build
+ARG fonts_version=2.1.5-11.el10
+RUN microdnf --assumeyes install freetype fontconfig \
   # https://en.wikipedia.org/wiki/Liberation_fonts
   && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/liberation-fonts-common-${fonts_version}.noarch.rpm \
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-fonts-common-${fonts_version}.noarch.rpm \
   && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/liberation-sans-fonts-${fonts_version}.noarch.rpm \
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-sans-fonts-${fonts_version}.noarch.rpm \
   && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/liberation-serif-fonts-${fonts_version}.noarch.rpm \
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-serif-fonts-${fonts_version}.noarch.rpm \
   && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/liberation-mono-fonts-${fonts_version}.noarch.rpm \
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-mono-fonts-${fonts_version}.noarch.rpm \
   && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/9/AppStream/x86_64/os/Packages/l/liberation-fonts-${fonts_version}.noarch.rpm \
-  # remove default dejaVu fonts
-  && rpm -e --nodeps dejavu-sans-fonts \
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-fonts-${fonts_version}.noarch.rpm \
+  # remove default Noto and Red Hat fonts so that Liberation fonts are the only fonts
+  && rpm -e --nodeps google-noto-sans-vf-fonts google-noto-serif-vf-fonts google-noto-sans-mono-vf-fonts \
+    redhat-text-vf-fonts redhat-mono-vf-fonts \
   # https://wiki.archlinux.org/title/font_configuration \
   && fc-cache -v
 
 # Second stage - copy the dependencies
-FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+# (only the libraries required by fontconfig that are missing in the micro image)
+FROM quay.io/quarkus/ubi10-quarkus-micro-image:2.0
 COPY --from=build \
-   /lib64/libz.so.1 \
-   /lib64/libstdc++.so.6 \
    /lib64/libfreetype.so.6 \
-   /lib64/libgcc_s.so.1 \
+   /lib64/libxml2.so.2 \
    /lib64/libbz2.so.1 \
    /lib64/libpng16.so.16 \
-   /lib64/libm.so.6 \
-   /lib64/libexpat.so.1 \
-   /lib64/libuuid.so.1 \
-   /lib64/libxml2.so.2 \
    /lib64/libharfbuzz.so.0 \
    /lib64/libbrotlidec.so.1 \
    /lib64/libbrotlicommon.so.1 \
    /lib64/liblzma.so.5 \
    /lib64/libglib-2.0.so.0 \
    /lib64/libgraphite2.so.3 \
-   /lib64/libpcre.so.1 \
    /lib64/
 
 COPY --from=build \
