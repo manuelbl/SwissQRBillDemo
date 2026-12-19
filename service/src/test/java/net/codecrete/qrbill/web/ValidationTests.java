@@ -14,6 +14,8 @@ import net.codecrete.qrbill.web.model.ValidationMessage;
 import net.codecrete.qrbill.web.model.ValidationResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -106,6 +108,49 @@ class ValidationTests {
             assertThat(m.getMessageKey()).isEqualTo("field_value_too_long");
             assertThat(m.getMessage()).isEqualTo("The value must not exceed a length of 140 characters");
         });
+    }
+
+    private static final String TOO_LONG_EN = "The value must not exceed a length of 140 characters";
+    private static final String TOO_LONG_DE = "Der Wert darf eine Länge von 140 Zeichen nicht überschreiten";
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "de-CH                          | " + TOO_LONG_DE,
+            "en                             | " + TOO_LONG_EN,
+            "fr, de                         | " + TOO_LONG_DE,
+            "it                             | " + TOO_LONG_EN,
+            "fr-CH, en;q=0.9, de;q=0.8      | " + TOO_LONG_EN,
+            "de;q=0.5, en;q=0.9             | " + TOO_LONG_EN,
+            "''                             | " + TOO_LONG_EN,
+    })
+    void messageLanguageFromHeader(String acceptLanguage, String expectedMessage) {
+        assertThat(validateTooLongBill(acceptLanguage)).isEqualTo(expectedMessage);
+    }
+
+    @Test
+    void messageLanguageWithoutHeader() {
+        assertThat(validateTooLongBill(null)).isEqualTo(TOO_LONG_EN);
+    }
+
+    private String validateTooLongBill(String acceptLanguage) {
+        QrBill bill = SampleData.createBill1();
+        bill.setBillInformation("//" + "x".repeat(150));
+
+        var request = given();
+        if (acceptLanguage != null)
+            request.header("Accept-Language", acceptLanguage);
+
+        var response = request
+            .when()
+                .contentType(ContentType.JSON)
+                .body(bill)
+                .post("/bill/validated")
+            .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .extract().as(ValidationResponse.class);
+
+        return response.getValidationMessages().getFirst().getMessage();
     }
 
     @Test

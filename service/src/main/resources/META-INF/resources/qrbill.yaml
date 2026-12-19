@@ -15,14 +15,14 @@ info:
 
     Debtor and amount can be omitted and filled in by the payer.
 
-    The QR bill can be generated at the bottom of an A4 sheet or on it's own sheet (210 x 105mm). Alternatively,
-    only the QR code can be generated. Supported formats are SVG or PDF.
+    The QR bill can be generated at the bottom of an A4 sheet or on its own sheet (210 x 105mm). Alternatively,
+    only the QR code can be generated. Supported formats are SVG, PDF or PNG.
 
     To successfully validate the bill data and generate a QR bill, the following main requirements must be met:
 
     - A valid address must at least contain *name*, *postal code*, *town* and *country ISO code*.
     - The creditor address and account number are mandatory.
-    - The debtor addresses is optional. If is not used, it must be omitted entirely
+    - The debtor address is optional. If it is not used, it must be omitted entirely
       or all address fields must be *null* or empty.
     - The account number must be a valid IBAN of Switzerland or Liechtenstein.
     - If a reference number is provided, it must be either a valid QR/ISR reference number
@@ -33,7 +33,19 @@ info:
     characters are used, they are automatically replaced. The validation result contains warnings about
     truncations and replacements.
 
-  version: 3.3.1
+    ## Request headers
+
+    - **Accept**: When generating a QR bill, the graphics format is taken from the first of these that is set:
+      the `graphicsFormat` query parameter (`GET /bill/image/{billID}` only), `format.graphicsFormat` in the
+      bill data, the `Accept` header (first media type compatible with `image/svg+xml`, `application/pdf`
+      or `image/png`), and finally SVG as the default.
+    - **Accept-Language**: Selects the language of localized output. The first language in the header
+      (in order of preference) that is available is used; if none is available or the header is missing,
+      English is used. Available languages:
+      - Text on the generated QR bill: `de`, `fr`, `it`, `en`, `rm` (only if `format.language` is not set)
+      - Validation messages (`ValidationMessage.message`): `de`, `en`
+
+  version: 3.4.0
   license:
     name: "MIT License"
     url: "https://opensource.org/licenses/MIT"
@@ -56,7 +68,10 @@ paths:
       tags:
       - bills
       summary: "Validate the data for a QR bill"
-      description: "Validates the data for a QR bill. The result contains a list of errors (if any), a bill ID (if the data is valid) and the possibly modified bill data."
+      description: |
+        Validates the data for a QR bill. The result contains a list of errors (if any), a bill ID (if the data is valid) and the possibly modified bill data.
+
+        Validation messages are localized according to the `Accept-Language` header.
       operationId: validateBill
       requestBody:
         required: true
@@ -77,7 +92,10 @@ paths:
     post:
       tags:
       - bills
-      summary: "Generates QR bill as SVG or PDF"
+      summary: "Generate QR bill as SVG, PDF or PNG"
+      description: |
+        Generates the QR bill from the bill data. Format settings not specified in the bill data are taken
+        from the `Accept` header (graphics format) and the `Accept-Language` header (language).
       operationId: "generateBill"
       requestBody:
         required: true
@@ -88,13 +106,17 @@ paths:
               $ref: "#/components/schemas/QrBill"
       responses:
         '200':
-          description: "QR bill as SVG or PDF"
+          description: "QR bill as SVG, PDF or PNG"
           content:
             image/svg+xml:
               schema:
                 type: string
                 format: binary
             application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/png:
               schema:
                 type: string
                 format: binary
@@ -111,7 +133,11 @@ paths:
     get:
       tags:
       - bills
-      summary: "Generates QR bill as SVG or PDF"
+      summary: "Generate QR bill as SVG, PDF or PNG"
+      description: |
+        Generates the QR bill from a bill ID. The query parameters override the format settings stored in the
+        bill ID. Settings neither in the query nor in the bill ID are taken from the `Accept` header
+        (graphics format) and the `Accept-Language` header (language).
       operationId: getBillImage
       parameters:
       - in: path
@@ -141,9 +167,10 @@ paths:
           enum:
           - "svg"
           - "pdf"
+          - "png"
       responses:
         '200':
-          description: "QR bill as SVG or PDF"
+          description: "QR bill as SVG, PDF or PNG"
           content:
             image/svg+xml:
               schema:
@@ -153,8 +180,12 @@ paths:
               schema:
                 type: string
                 format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
         '400':
-          description: "Invalid bill ID"
+          description: "Invalid bill ID or invalid query parameter value"
           content:
             text/plain:
               schema:
@@ -173,6 +204,7 @@ paths:
       tags:
       - bills
       summary: "Decode the text embedded in the QR code and return it as bill data"
+      description: "Validation messages are localized according to the `Accept-Language` header."
       operationId: decodeQRCode
       requestBody:
         description: "QR code information"
@@ -260,6 +292,7 @@ components:
           enum:
           - "svg"
           - "pdf"
+          - "png"
         outputSize:
           type: string
           description: "Output size of generated QR bill"
@@ -346,10 +379,10 @@ components:
             type: string
         message:
           type: string
-          description: "Localized message (incl. variable parts). The Accept-Language header field is used to select a suitable language."
+          description: "Localized message (incl. variable parts). The language is selected by the `Accept-Language` header (`de` or `en`, default `en`)."
         field:
           type: string
-          description: "Affected field name. Examples are Examples are: \"account\", \"creditor.street\""
+          description: "Affected field name. Examples are: \"account\", \"creditor.street\""
 
     ValidationResponse:
       type: object

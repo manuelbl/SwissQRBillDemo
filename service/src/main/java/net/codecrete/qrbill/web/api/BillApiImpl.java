@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 @ApplicationScoped
 public class BillApiImpl implements BillApi {
@@ -58,17 +59,29 @@ public class BillApiImpl implements BillApi {
     public Response getBillImage(String billID, String outputSize, String graphicsFormat) {
         Bill bill = BillId.decode(billID);
         if (bill == null)
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .type(MediaType.TEXT_PLAIN)
-                    .entity("Invalid bill ID. Validate bill data to get a valid ID")
-                    .build();
+            return badRequest("Invalid bill ID. Validate bill data to get a valid ID");
 
         setFormatDefaults(bill);
-        if (outputSize != null)
-            bill.getFormat().setOutputSize(getOutputSize(outputSize));
-        if (graphicsFormat != null)
-            bill.getFormat().setGraphicsFormat(getGraphicsFormat(graphicsFormat));
+        if (outputSize != null) {
+            OutputSize size = getOutputSize(outputSize);
+            if (size == null)
+                return badRequest("Invalid value for outputSize: " + outputSize);
+            bill.getFormat().setOutputSize(size);
+        }
+        if (graphicsFormat != null) {
+            GraphicsFormat format = getGraphicsFormat(graphicsFormat);
+            if (format == null)
+                return badRequest("Invalid value for graphicsFormat: " + graphicsFormat);
+            bill.getFormat().setGraphicsFormat(format);
+        }
         return generateImage(bill);
+    }
+
+    private static Response badRequest(String message) {
+        return Response.status(Response.Status.BAD_REQUEST)
+                .type(MediaType.TEXT_PLAIN)
+                .entity(message)
+                .build();
     }
 
     private Response generateImage(Bill bill) {
@@ -147,7 +160,7 @@ public class BillApiImpl implements BillApi {
         }
 
         if (language == null)
-            language = Objects.requireNonNullElse(languageFromRequestHeader(), Language.EN);
+            language = languageFromRequestHeader();
         if (graphicsFormat == null)
             graphicsFormat = Objects.requireNonNullElse(graphicsFormatFromRequestHeader(), GraphicsFormat.SVG);
 
@@ -203,23 +216,10 @@ public class BillApiImpl implements BillApi {
         };
     }
 
+    private static final Set<String> BILL_LANGUAGES = Set.of("de", "fr", "it", "en", "rm");
+
     private Language languageFromRequestHeader() {
-
-        for (Locale locale : httpHeaders.getAcceptableLanguages()) {
-            String language = locale.getLanguage();
-            var lang = switch (language) {
-                case "en" -> Language.EN;
-                case "de" -> Language.DE;
-                case "fr" -> Language.FR;
-                case "it" -> Language.IT;
-                case "rm" -> Language.RM;
-                default -> null;
-            };
-            if (lang != null)
-                return lang;
-        }
-
-        return null;
+        return Language.valueOf(AcceptLanguage.select(httpHeaders, BILL_LANGUAGES).toUpperCase(Locale.ROOT));
     }
 
     @SuppressWarnings("unused")

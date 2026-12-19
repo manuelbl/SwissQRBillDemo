@@ -14,20 +14,26 @@ import java.text.MessageFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.ResourceBundle;
+import java.util.Set;
 
+/**
+ * Localizes validation messages.
+ * <p>
+ * The language is selected from the {@code Accept-Language} header (see {@link AcceptLanguage}).
+ * Each available language needs a {@code messages_xx.properties} file.
+ * </p>
+ */
 @ApplicationScoped
 public class MessageLocalizer {
 
-    private static final Locale DEFAULT_LOCALE = Locale.of("de", "CH");
+    private static final Set<String> MESSAGE_LANGUAGES = Set.of("de", "en");
+
+    // Load exactly the selected bundle; never fall back to the server's default locale
+    private static final ResourceBundle.Control BUNDLE_CONTROL
+            = ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES);
 
     public void translateMessages(List<ValidationMessage> messages, HttpHeaders headers) {
-
-        List<Locale> locales = headers.getAcceptableLanguages();
-        Locale locale;
-        if (locales != null && !locales.isEmpty())
-            locale = locales.getFirst();
-        else
-            locale = DEFAULT_LOCALE;
+        Locale locale = Locale.of(AcceptLanguage.select(headers, MESSAGE_LANGUAGES));
 
         for (ValidationMessage message : messages) {
             message.setMessage(getLocalMessage(message.getMessageKey(), message.getMessageParameters(), locale));
@@ -35,7 +41,7 @@ public class MessageLocalizer {
     }
 
     private static String getLocalMessage(String messageKey, List<String> messageParameters, Locale locale) {
-        ResourceBundle bundle = ResourceBundle.getBundle("messages", locale);
+        ResourceBundle bundle = ResourceBundle.getBundle("messages", locale, BUNDLE_CONTROL);
 
         String message = bundle.getString(messageKey);
         if (messageParameters != null && !messageParameters.isEmpty()) {

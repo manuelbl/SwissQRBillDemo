@@ -131,4 +131,26 @@ class BillWithIdTests {
                 .statusCode(400)
                 .contentType(ContentType.TEXT);
     }
+
+    @Test
+    void retrieveWithInvalidOutputSize() {
+        given()
+                .queryParam("outputSize", "a5-landscape")
+            .when()
+                .get("/bill/image/{billId}", VALID_BILL_ID)
+            .then()
+                .statusCode(400)
+                .contentType(ContentType.TEXT);
+    }
+
+    @Test
+    void retrieveWithInvalidGraphicsFormat() {
+        given()
+                .queryParam("graphicsFormat", "gif")
+            .when()
+                .get("/bill/image/{billId}", VALID_BILL_ID)
+            .then()
+                .statusCode(400)
+                .contentType(ContentType.TEXT);
+    }
 }
