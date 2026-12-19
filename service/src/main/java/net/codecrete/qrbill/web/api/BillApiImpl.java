@@ -59,6 +59,7 @@ public class BillApiImpl implements BillApi {
         Bill bill = BillId.decode(billID);
         if (bill == null)
             return Response.status(Response.Status.BAD_REQUEST)
+                    .type(MediaType.TEXT_PLAIN)
                     .entity("Invalid bill ID. Validate bill data to get a valid ID")
                     .build();
 

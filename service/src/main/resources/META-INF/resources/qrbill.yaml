@@ -33,7 +33,7 @@ info:
     characters are used, they are automatically replaced. The validation result contains warnings about
     truncations and replacements.
 
-  version: 3.3.0
+  version: 3.3.1
   license:
     name: "MIT License"
     url: "https://opensource.org/licenses/MIT"
@@ -153,6 +153,12 @@ paths:
               schema:
                 type: string
                 format: binary
+        '400':
+          description: "Invalid bill ID"
+          content:
+            text/plain:
+              schema:
+                type: string
         '422':
           description: "Validation error"
           content:

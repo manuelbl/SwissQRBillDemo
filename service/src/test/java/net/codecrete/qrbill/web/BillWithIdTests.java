@@ -128,6 +128,7 @@ class BillWithIdTests {
             .when()
                 .get("/bill/image/{billId}", "eJxdT81OwzAMfpXI50Zqe0C010K1AxoTmTjlYrqQWUqdkqSDddq7kw5Osw")
             .then()
-                .statusCode(400);
+                .statusCode(400)
+                .contentType(ContentType.TEXT);
     }
 }
