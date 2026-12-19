@@ -8,26 +8,12 @@ package net.codecrete.qrbill.web.api;
 
 import io.quarkus.runtime.annotations.RegisterForReflection;
 
-@SuppressWarnings("java:S1700")
+/**
+ * Postal code suggestion returned by the API.
+ *
+ * @param postalCode the postal code
+ * @param town       the town name
+ */
 @RegisterForReflection
-public class PostalCode {
-
-    private String postalCode;
-    private String town;
-
-    public String getPostalCode() {
-        return postalCode;
-    }
-
-    public void setPostalCode(String postalCode) {
-        this.postalCode = postalCode;
-    }
-
-    public String getTown() {
-        return town;
-    }
-
-    public void setTown(String town) {
-        this.town = town;
-    }
+public record PostalCode(String postalCode, String town) {
 }

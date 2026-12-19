@@ -1,6 +1,6 @@
 # QR Bill Service
 
-This project uses Quarkus framework, version 3.
+This project uses Quarkus framework, version 4.
 
 ## Running the application in dev mode
 

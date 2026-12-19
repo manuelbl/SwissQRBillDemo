@@ -6,7 +6,8 @@
 //
 package net.codecrete.qrbill.web.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.runtime.annotations.RegisterForReflection;
+import tools.jackson.databind.json.JsonMapper;
 import net.codecrete.qrbill.generator.Bill;
 import net.codecrete.qrbill.generator.QRBill;
 import net.codecrete.qrbill.generator.SPSCharacterSet;
@@ -40,6 +41,15 @@ public class BillId {
     private BillId() {}
 
     /**
+     * JSON mapper for the bill ID payload (immutable and thread-safe).
+     * <p>
+     *     It is independent of the Quarkus-managed mapper so that the ID format
+     *     is not affected by the application's Jackson configuration.
+     * </p>
+     */
+    private static final JsonMapper MAPPER = new JsonMapper();
+
+    /**
      * Generates an ID that encodes the entire bill data.
      *
      * @param qrCodeText the QR code text
@@ -49,10 +59,7 @@ public class BillId {
     @SuppressWarnings("java:S112")
     static String generate(String qrCodeText, BillFormat billFormat) {
 
-        BillPayload payload = new BillPayload();
-        payload.setVersion(1);
-        payload.setFormat(billFormat);
-        payload.setQrText(qrCodeText);
+        BillPayload payload = new BillPayload(1, billFormat, qrCodeText);
 
         Base64.Encoder base64 = Base64.getUrlEncoder();
         byte[] encodedData;
@@ -60,8 +67,7 @@ public class BillId {
              OutputStream intermediate = base64.wrap(buffer);
              DeflaterOutputStream head = new DeflaterOutputStream(intermediate)) {
 
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.writeValue(head, payload);
+            MAPPER.writeValue(head, payload);
             head.flush();
             encodedData = buffer.toByteArray();
 
@@ -81,7 +87,7 @@ public class BillId {
      * </p>
      *
      * @param id the ID
-     * @return the bill data
+     * @return the bill data, or {@code null} if the ID is invalid
      */
     static Bill decode(String id) {
 
@@ -89,21 +95,28 @@ public class BillId {
         byte[] encodedData = id.getBytes(StandardCharsets.US_ASCII);
 
         Base64.Decoder base64 = Base64.getUrlDecoder();
-        BillPayload payload;
         try (InputStream dataStream = new ByteArrayInputStream(encodedData);
              InputStream intermediate = base64.wrap(dataStream);
              InflaterInputStream head = new InflaterInputStream(intermediate)) {
 
-            ObjectMapper mapper = new ObjectMapper();
-            payload = mapper.readValue(head, BillPayload.class);
+            BillPayload payload = MAPPER.readValue(head, BillPayload.class);
+            Bill bill = QRBill.decodeQrCodeText(payload.qrText());
+            bill.setFormat(DtoConverter.fromDtoBillFormat(payload.format()));
+            bill.setCharacterSet(SPSCharacterSet.EXTENDED_LATIN);
+            return bill;
 
         } catch (Exception _) {
             return null; // invalid ID
         }
-
-        Bill bill = QRBill.decodeQrCodeText(payload.getQrText());
-        bill.setFormat(DtoConverter.fromDtoBillFormat(payload.getFormat()));
-        bill.setCharacterSet(SPSCharacterSet.EXTENDED_LATIN);
-        return bill;
     }
+
+    /**
+     * Data encoded in the bill ID.
+     *
+     * @param version the payload version (currently 1)
+     * @param format  the bill format
+     * @param qrText  the QR code text
+     */
+    @RegisterForReflection
+    record BillPayload(int version, BillFormat format, String qrText) {}
 }

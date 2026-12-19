@@ -20,6 +20,7 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 @ApplicationScoped
 public class BillApiImpl implements BillApi {
@@ -55,21 +56,13 @@ public class BillApiImpl implements BillApi {
 
     @Override
     public Response getBillImage(String billID, String outputSize, String graphicsFormat) {
-        Bill bill;
-        try {
-            bill = BillId.decode(billID);
-            if (bill == null)
-                return Response.status(Response.Status.BAD_REQUEST)
-                        .entity("Invalid bill ID. Validate bill data to get a valid ID")
-                        .build();
-            setFormatDefaults(bill);
-
-        } catch (Exception _) {
+        Bill bill = BillId.decode(billID);
+        if (bill == null)
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Invalid bill ID. Validate bill data to get a valid ID")
                     .build();
-        }
 
+        setFormatDefaults(bill);
         if (outputSize != null)
             bill.getFormat().setOutputSize(getOutputSize(outputSize));
         if (graphicsFormat != null)
@@ -106,15 +99,12 @@ public class BillApiImpl implements BillApi {
         ValidationResponse response = new ValidationResponse();
         response.setValid(result.isValid());
 
-        // Generate localized messages
+        // Generate localized messages (omitted if there are none)
         if (result.hasMessages()) {
             List<ValidationMessage> messages
                     = DtoConverter.toDtoValidationMessageList(result.getValidationMessages());
             messageLocalizer.translateMessages(messages, httpHeaders);
             response.setValidationMessages(messages);
-        } else {
-            // backward compatibility
-            response.setValidationMessages(null);
         }
         response.setValidatedBill(DtoConverter.toDtoQrBill(validatedBill));
 
@@ -128,8 +118,16 @@ public class BillApiImpl implements BillApi {
         return response;
     }
 
+    /**
+     * Sets the format defaults of the service (which differ from the library's).
+     * <p>
+     * The values are taken from the bill's format, the request headers or the
+     * service defaults (in that order). The values are read before a missing format
+     * is created as a new format is pre-filled with the library defaults.
+     * </p>
+     */
     private void setFormatDefaults(Bill bill) {
-        net.codecrete.qrbill.generator.BillFormat format = bill.getFormat();
+        BillFormat format = bill.getFormat();
         OutputSize outputSize = null;
         Language language = null;
         SeparatorType separatorType = null;
@@ -142,32 +140,20 @@ public class BillApiImpl implements BillApi {
             separatorType = format.getSeparatorType();
             graphicsFormat = format.getGraphicsFormat();
             fontFamily = format.getFontFamily();
-        }
-
-        if (outputSize == null)
-            outputSize = OutputSize.A4_PORTRAIT_SHEET;
-        if (language == null)
-            language = languageFromRequestHeader();
-        if (language == null)
-            language = Language.EN;
-        if (separatorType == null)
-            separatorType = SeparatorType.SOLID_LINE_WITH_SCISSORS;
-        if (fontFamily == null)
-            fontFamily = "Helvetica,Arial,\"Liberation Sans\"";
-
-        if (graphicsFormat == null)
-            graphicsFormat = graphicsFormatFromRequestHeader();
-        if (graphicsFormat == null)
-            graphicsFormat = GraphicsFormat.SVG;
-
-        if (format == null) {
-            format = new net.codecrete.qrbill.generator.BillFormat();
+        } else {
+            format = new BillFormat();
             bill.setFormat(format);
         }
-        format.setOutputSize(outputSize);
+
+        if (language == null)
+            language = Objects.requireNonNullElse(languageFromRequestHeader(), Language.EN);
+        if (graphicsFormat == null)
+            graphicsFormat = Objects.requireNonNullElse(graphicsFormatFromRequestHeader(), GraphicsFormat.SVG);
+
+        format.setOutputSize(Objects.requireNonNullElse(outputSize, OutputSize.A4_PORTRAIT_SHEET));
         format.setLanguage(language);
-        format.setSeparatorType(separatorType);
-        format.setFontFamily(fontFamily);
+        format.setSeparatorType(Objects.requireNonNullElse(separatorType, SeparatorType.SOLID_LINE_WITH_SCISSORS));
+        format.setFontFamily(Objects.requireNonNullElse(fontFamily, "Helvetica,Arial,\"Liberation Sans\""));
         format.setGraphicsFormat(graphicsFormat);
     }
 
@@ -234,6 +220,7 @@ public class BillApiImpl implements BillApi {
         return null;
     }
 
+    @SuppressWarnings("unused")
     @ServerExceptionMapper
     public Response mapException(QRBillValidationError ex) {
         List<ValidationMessage> messages

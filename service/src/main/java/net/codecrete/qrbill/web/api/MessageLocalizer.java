@@ -18,14 +18,7 @@ import java.util.ResourceBundle;
 @ApplicationScoped
 public class MessageLocalizer {
 
-    private final Locale defaultLocale;
-
-    /**
-     * Creates an instance.
-     */
-    public MessageLocalizer() {
-        defaultLocale = new Locale.Builder().setLanguage("de").setRegion("CH").build();
-    }
+    private static final Locale DEFAULT_LOCALE = Locale.of("de", "CH");
 
     public void translateMessages(List<ValidationMessage> messages, HttpHeaders headers) {
 
@@ -34,14 +27,14 @@ public class MessageLocalizer {
         if (locales != null && !locales.isEmpty())
             locale = locales.getFirst();
         else
-            locale = defaultLocale;
+            locale = DEFAULT_LOCALE;
 
         for (ValidationMessage message : messages) {
             message.setMessage(getLocalMessage(message.getMessageKey(), message.getMessageParameters(), locale));
         }
     }
 
-    public String getLocalMessage(String messageKey, List<String> messageParameters, Locale locale) {
+    private static String getLocalMessage(String messageKey, List<String> messageParameters, Locale locale) {
         ResourceBundle bundle = ResourceBundle.getBundle("messages", locale);
 
         String message = bundle.getString(messageKey);

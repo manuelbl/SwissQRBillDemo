@@ -26,7 +26,7 @@ public class TestHelpers {
             .build();
 
     /**
-     * Response specification check for status code 200 and SVG content type.
+     * Response specification check for status code 200 and PDF content type.
      */
     public static final ResponseSpecification PDF = new ResponseSpecBuilder()
             .expectStatusCode(200)

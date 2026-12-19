@@ -10,8 +10,9 @@ import net.codecrete.qrbill.generator.*;
 import net.codecrete.qrbill.web.model.Address;
 import net.codecrete.qrbill.web.model.AlternativeScheme;
 import net.codecrete.qrbill.web.model.BillFormat;
+import net.codecrete.qrbill.web.model.CharacterSet;
+import net.codecrete.qrbill.web.model.QrBill;
 import net.codecrete.qrbill.web.model.ValidationMessage;
-import net.codecrete.qrbill.web.model.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -69,7 +70,7 @@ class DtoConverter {
             return null;
 
         Address dto = new Address();
-        dto.setAddressType(Address.AddressTypeEnum.valueOf(address.getType().name()));
+        dto.setAddressType(convertEnum(address.getType(), Address.AddressTypeEnum.class));
         dto.setName(address.getName());
         dto.setAddressLine1(address.getAddressLine1());
         dto.setAddressLine2(address.getAddressLine2());
@@ -109,11 +110,11 @@ class DtoConverter {
             return null;
 
         BillFormat dto = new BillFormat();
-        dto.setOutputSize(toDtoOutputSize(format.getOutputSize()));
-        dto.setLanguage(toDtoLanguage(format.getLanguage()));
-        dto.setSeparatorType(toDtoSeparatorType(format.getSeparatorType()));
+        dto.setOutputSize(convertEnum(format.getOutputSize(), BillFormat.OutputSizeEnum.class));
+        dto.setLanguage(convertEnum(format.getLanguage(), BillFormat.LanguageEnum.class));
+        dto.setSeparatorType(convertEnum(format.getSeparatorType(), BillFormat.SeparatorTypeEnum.class));
         dto.setFontFamily(format.getFontFamily());
-        dto.setGraphicsFormat(toDtoGraphicsFormat(format.getGraphicsFormat()));
+        dto.setGraphicsFormat(convertEnum(format.getGraphicsFormat(), BillFormat.GraphicsFormatEnum.class));
         return dto;
     }
 
@@ -122,11 +123,11 @@ class DtoConverter {
             return null;
 
         net.codecrete.qrbill.generator.BillFormat format = new net.codecrete.qrbill.generator.BillFormat();
-        format.setOutputSize(fromDtoOutputSize(dto.getOutputSize()));
-        format.setLanguage(fromDtoLanguage(dto.getLanguage()));
-        format.setSeparatorType(fromDtoSeparatorType(dto.getSeparatorType()));
+        format.setOutputSize(convertEnum(dto.getOutputSize(), OutputSize.class));
+        format.setLanguage(convertEnum(dto.getLanguage(), Language.class));
+        format.setSeparatorType(convertEnum(dto.getSeparatorType(), SeparatorType.class));
         format.setFontFamily(dto.getFontFamily());
-        format.setGraphicsFormat(fromDtoGraphicsFormat(dto.getGraphicsFormat()));
+        format.setGraphicsFormat(convertEnum(dto.getGraphicsFormat(), GraphicsFormat.class));
         return format;
     }
 
@@ -160,7 +161,6 @@ class DtoConverter {
             if (dtoScheme != null) {
                 net.codecrete.qrbill.generator.AlternativeScheme scheme
                         = new net.codecrete.qrbill.generator.AlternativeScheme();
-                scheme.setName(dtoScheme.getName());
                 scheme.setInstruction(dtoScheme.getInstruction());
                 schemes[i] = scheme;
             }
@@ -174,7 +174,7 @@ class DtoConverter {
             return null;
 
         ValidationMessage dto = new ValidationMessage();
-        dto.setType(ValidationMessage.TypeEnum.valueOf(msg.getType().name()));
+        dto.setType(convertEnum(msg.getType(), ValidationMessage.TypeEnum.class));
         dto.setField(msg.getField());
         dto.setMessageKey(msg.getMessageKey());
         if (msg.getMessageParameters() != null)
@@ -191,52 +191,17 @@ class DtoConverter {
         return dtoList;
     }
 
-    private static BillFormat.OutputSizeEnum toDtoOutputSize(OutputSize outputSize) {
-        if (outputSize == null)
+    /**
+     * Converts an enum value to the enum constant of the same name in another enum type.
+     *
+     * @param value      the enum value (or {@code null})
+     * @param targetType the target enum type
+     * @return the converted value, or {@code null} if {@code value} is {@code null}
+     */
+    private static <E extends Enum<E>> E convertEnum(Enum<?> value, Class<E> targetType) {
+        if (value == null)
             return null;
-        return BillFormat.OutputSizeEnum.valueOf(outputSize.name());
-    }
-
-    private static OutputSize fromDtoOutputSize(BillFormat.OutputSizeEnum outputSize) {
-        if (outputSize == null)
-            return null;
-        return OutputSize.valueOf(outputSize.name());
-    }
-
-    private static BillFormat.LanguageEnum toDtoLanguage(Language language) {
-        if (language == null)
-            return null;
-        return BillFormat.LanguageEnum.valueOf(language.name());
-    }
-
-    private static Language fromDtoLanguage(BillFormat.LanguageEnum language) {
-        if (language == null)
-            return null;
-        return Language.valueOf(language.name());
-    }
-
-    private static BillFormat.GraphicsFormatEnum toDtoGraphicsFormat(GraphicsFormat graphicsFormat) {
-        if (graphicsFormat == null)
-            return null;
-        return BillFormat.GraphicsFormatEnum.valueOf(graphicsFormat.name());
-    }
-
-    private static GraphicsFormat fromDtoGraphicsFormat(BillFormat.GraphicsFormatEnum graphicsFormat) {
-        if (graphicsFormat == null)
-            return null;
-        return GraphicsFormat.valueOf(graphicsFormat.name());
-    }
-
-    private static BillFormat.SeparatorTypeEnum toDtoSeparatorType(SeparatorType separatorType) {
-        if (separatorType == null)
-            return null;
-        return BillFormat.SeparatorTypeEnum.valueOf(separatorType.name());
-    }
-
-    private static SeparatorType fromDtoSeparatorType(BillFormat.SeparatorTypeEnum separatorType) {
-        if (separatorType == null)
-            return null;
-        return SeparatorType.valueOf(separatorType.name());
+        return Enum.valueOf(targetType, value.name());
     }
 
     private static CharacterSet toDtoCharacterSet(SPSCharacterSet characterSet) {
