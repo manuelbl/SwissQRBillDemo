@@ -29,19 +29,7 @@ ARG fonts_version=2.1.5-11.el10
 RUN microdnf --assumeyes install freetype fontconfig \
   && rpm --install --noverify \
     https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-fonts-common-${fonts_version}.noarch.rpm \
-  && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-sans-fonts-${fonts_version}.noarch.rpm \
-  && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-serif-fonts-${fonts_version}.noarch.rpm \
-  && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-mono-fonts-${fonts_version}.noarch.rpm \
-  && rpm --install --noverify \
-    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-fonts-${fonts_version}.noarch.rpm \
-  # remove default Noto and Red Hat fonts so that Liberation fonts are the only fonts
-  && rpm -e --nodeps google-noto-sans-vf-fonts google-noto-serif-vf-fonts google-noto-sans-mono-vf-fonts \
-    redhat-text-vf-fonts redhat-mono-vf-fonts \
-  # https://wiki.archlinux.org/title/font_configuration \
-  && fc-cache -v
+    https://dl.rockylinux.org/pub/rocky/10/AppStream/x86_64/os/Packages/l/liberation-sans-fonts-${fonts_version}.noarch.rpm
 
 # Second stage - copy the dependencies
 # (only the libraries required by fontconfig that are missing in the micro image)
@@ -63,14 +51,11 @@ COPY --from=build \
    /usr/lib64/libfontconfig.so.1 \
    /usr/lib64/
 
-COPY --from=build \
-    /usr/share/fonts /usr/share/fonts
+# Liberation Sans only (not the base image's default fonts) so that it is the only font
+COPY --from=build /usr/share/fonts/liberation-sans /usr/share/fonts/liberation-sans
 
 COPY --from=build \
     /usr/share/fontconfig /usr/share/fontconfig
-
-COPY --from=build \
-    /usr/lib/fontconfig /usr/lib/fontconfig
 
 COPY --from=build \
      /etc/fonts /etc/fonts
@@ -78,6 +63,7 @@ COPY --from=build \
 WORKDIR /work/
 RUN chmod "g+rwX" /work \
     && chown 1001:root /work \
+    && mkdir -p /usr/lib/fontconfig/cache \
     && chown 1001:root /usr/lib/fontconfig/cache \
     && chmod 0755 /usr/lib/fontconfig/cache
 
