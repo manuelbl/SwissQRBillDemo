@@ -45,7 +45,7 @@ info:
       - Text on the generated QR bill: `de`, `fr`, `it`, `en`, `rm` (only if `format.language` is not set)
       - Validation messages (`ValidationMessage.message`): `de`, `en`
 
-  version: 3.4.0
+  version: 4.0.0
   license:
     name: "MIT License"
     url: "https://opensource.org/licenses/MIT"

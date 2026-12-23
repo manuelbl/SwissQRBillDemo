@@ -87,6 +87,35 @@ class ValidationTests {
         assertThat(response.getQrCodeText().length()).isGreaterThan(100);
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "en | Combined address elements are no longer accepted by banks; use a structured address instead",
+            "de | Kombinierte Adressfelder werden von den Banken nicht mehr akzeptiert; verwenden Sie eine strukturierte Adresse",
+    })
+    void combinedAddressWarning(String language, String expectedMessage) {
+        QrBill bill = SampleData.createBill2();
+
+        var response = given()
+            .when()
+                .header("Accept-Language", language)
+                .contentType(ContentType.JSON)
+                .body(bill)
+                .post("/bill/validated")
+            .then()
+                .statusCode(200)
+                .contentType(ContentType.JSON)
+                .extract().as(ValidationResponse.class);
+
+        assertThat(response.getValid()).isTrue();
+        assertThat(response.getBillID()).isNotNull();
+        assertThat(response.getValidationMessages()).singleElement().satisfies(m -> {
+            assertThat(m.getType()).isEqualTo(ValidationMessage.TypeEnum.WARNING);
+            assertThat(m.getField()).isEqualTo("creditor.addressLine2");
+            assertThat(m.getMessageKey()).isEqualTo("address_type_combined");
+            assertThat(m.getMessage()).isEqualTo(expectedMessage);
+        });
+    }
+
     @Test
     void tooLongErrorWithParameter() {
         QrBill bill = SampleData.createBill1();

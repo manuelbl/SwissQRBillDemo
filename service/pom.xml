@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>net.codecrete.qrbill</groupId>
   <artifactId>qrbill-service</artifactId>
-  <version>3.5.0</version>
+  <version>4.0.0</version>
   <packaging>quarkus</packaging>
   <properties>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
@@ -41,7 +41,7 @@
     <dependency>
       <groupId>net.codecrete.qrbill</groupId>
       <artifactId>qrbill-generator</artifactId>
-      <version>3.4.0</version>
+      <version>4.0.0</version>
     </dependency>
     <dependency>
       <groupId>io.quarkus</groupId>
